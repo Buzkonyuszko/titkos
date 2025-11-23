@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Secret Santa</title>
+<style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; }
+    input, button { padding: 10px; margin: 5px 0; width: 100%; }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h2>Secret Santa Organizer</h2>
+
+<div id="setup">
+    <p>Enter participant names (one per line):</p>
+    <textarea id="nameList" rows="8" style="width:100%;"></textarea>
+    <button onclick="generateLinks()">Generate Secret Links</button>
+</div>
+
+<div id="links" class="hidden">
+    <h3>Send these links to each participant:</h3>
+    <div id="linkContainer"></div>
+</div>
+
+<div id="result" class="hidden">
+    <h3>Your Secret Santa Draw:</h3>
+    <p id="drawResult"></p>
+</div>
+
+<script>
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+// Creates unique assignments (no one gets themselves)
+function createPairs(names) {
+    let receivers = shuffle([...names]);
+    let maxTries = 100;
+
+    while (maxTries--) {
+        let valid = true;
+        for (let i = 0; i < names.length; i++) {
+            if (names[i] === receivers[i]) {
+                valid = false;
+                receivers = shuffle([...names]);
+                break;
+            }
+        }
+        if (valid) return receivers;
+    }
+    return null; // very rare
+}
+
+function generateLinks() {
+    const names = document.getElementById("nameList").value
+        .split("\n")
+        .map(n => n.trim())
+        .filter(n => n.length > 0);
+
+    if (names.length < 2) {
+        alert("Enter at least two names.");
+        return;
+    }
+
+    const receivers = createPairs(names);
+    if (!receivers) {
+        alert("Could not generate valid pairs, try again.");
+        return;
+    }
+
+    const container = document.getElementById("linkContainer");
+    container.innerHTML = "";
+
+    names.forEach((name, idx) => {
+        const link = `${window.location.href.split("#")[0]}#${encodeURIComponent(name)}:${encodeURIComponent(receivers[idx])}`;
+        container.innerHTML += `<p><b>${name}:</b> <a href="${link}" target="_blank">${link}</a></p>`;
+    });
+
+    document.getElementById("links").classList.remove("hidden");
+}
+
+// If URL contains a draw token: show result
+if (window.location.hash) {
+    const [giver, receiver] = window.location.hash.substring(1).split(":").map(decodeURIComponent);
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("links").classList.add("hidden");
+
+    document.getElementById("result").classList.remove("hidden");
+    document.getElementById("drawResult").textContent = `${giver}, you are buying a gift for: ${receiver}`;
+}
+</script>
+
+</body>
+</html>
